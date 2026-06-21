@@ -1,0 +1,32 @@
+stages:
+  preprocess:
+    cmd: python scripts/preprocess_data.py --config configs/data_config.yaml
+    deps:
+      - scripts/preprocess_data.py
+      - configs/data_config.yaml
+      - src/data/
+    outs:
+      - data/processed/tiles/
+    desc: "Ingest, co-register, tile, and cloud-mask multi-modal satellite data"
+
+  train:
+    cmd: python scripts/train.py --config configs/train_config.yaml
+    deps:
+      - scripts/train.py
+      - configs/train_config.yaml
+      - configs/model_config.yaml
+      - src/
+      - data/processed/tiles/
+    outs:
+      - models/checkpoints/
+    desc: "Train CloudForge-Net with progressive stages and MLflow logging"
+
+  evaluate:
+    cmd: python scripts/evaluate.py --checkpoint models/checkpoints/best.pt
+    deps:
+      - scripts/evaluate.py
+      - models/checkpoints/best.pt
+      - src/evaluation/
+    outs:
+      - reports/eval/
+    desc: "Compute PSNR/SSIM/SAM/LPIPS/CRA and generate evaluation report"

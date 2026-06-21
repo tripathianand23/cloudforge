@@ -1,0 +1,78 @@
+# CloudForge data pipeline configuration (Tier B defaults)
+
+paths:
+  data_root: ${CLOUDFORGE_DATA_ROOT:-data}
+  raw_liss4: data/raw/liss4
+  raw_sentinel1: data/raw/sentinel1
+  raw_sentinel2: data/raw/sentinel2
+  raw_dem: data/raw/dem
+  processed_tiles: data/processed/tiles
+  metadata_dir: data/processed/metadata
+  demo_tiles: data/processed/demo
+
+crs:
+  target: auto_utm  # auto-select UTM from tile centroid
+  fallback: EPSG:4326
+
+tiling:
+  patch_size: 256
+  overlap: 32
+  min_valid_fraction: 0.85
+
+bands:
+  liss4:
+    green: 2
+    red: 3
+    nir: 4
+  sentinel2_proxy:
+    green: B03
+    red: B04
+    nir: B08
+  sentinel1:
+    - VV
+    - VH
+
+preprocessing:
+  liss4:
+    toa_reflectance: true
+    orthorectification_check: true
+  sentinel1:
+    calibration: sigma0
+    speckle_filter: refined_lee
+    terrain_correction: true
+    output_db: true
+  sentinel2:
+    extract_cloud_probability: true
+    resample_method: bilinear
+  dem:
+    derive_slope: true
+    derive_aspect: true
+    normalize_elevation: true
+
+coregistration:
+  max_rmse_pixels: 1.0
+  reference: liss4
+
+cloud_mask:
+  heuristic_threshold: 0.35
+  cnn_checkpoint: models/checkpoints/cloud_mask_cnn.pt
+  morph_dilate_px: 3
+  morph_fill_holes: true
+
+synthetic_cloud:
+  enabled: true
+  tau_range: [0.3, 2.5]
+  validate_against_real: true
+
+temporal:
+  max_delta_days: 60
+  prefer_cloud_free: true
+
+splits:
+  train: 0.8
+  val: 0.1
+  test: 0.1
+  seed: 42
+
+dvc:
+  remote: localstore

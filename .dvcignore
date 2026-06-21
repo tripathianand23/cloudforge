@@ -1,0 +1,7 @@
+# DVC ignore patterns
+data/raw
+data/processed
+models/checkpoints
+reports
+mlruns
+.dvc/cache

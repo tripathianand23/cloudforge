@@ -1,0 +1,57 @@
+# CloudForge model architecture configuration (Tier B — CloudForge-Net)
+
+tier: B  # A=laptop, B=single GPU, C=research
+
+architecture:
+  name: cloudforge_net  # unet | cgan | transformer | diffusion | cloudforge_net
+  base_channels: 64
+  encoder_stages: 4
+  decoder_stages: 4
+  resnet_blocks: true
+  activation: silu
+  norm: groupnorm
+
+input_stem:
+  in_channels: 11  # LISS4(3) + mask(1) + SAR(2) + temporal(3) + DEM(2)
+  projection_channels: 64
+  include_delta_t: false  # +1 channel when true
+
+cross_attention:
+  enabled: true
+  num_heads: 4
+  dim: 64
+  sar_encoder_channels: 32
+  temporal_encoder_channels: 32
+  apply_at_decoder_stages: [1, 2, 3]
+
+diffusion_refiner:
+  enabled: true
+  ddim_steps: 4
+  schedule: linear
+  latent_channels: 64
+  condition_on: [coarse_output, cloudy_input, cloud_mask]
+
+discriminator:
+  enabled: false  # enable in Stage S6 adversarial fine-tune
+  type: patchgan
+  receptive_field: 70
+
+reliability:
+  mc_dropout_samples: 10
+  uncertainty_head: true
+  spectral_head: true
+  explainability: true
+
+baselines:
+  unet:
+    name: unet
+  cgan:
+    name: cgan
+    discriminator: patchgan
+  transformer:
+    name: transformer
+    window_size: 8
+    depth: 4
+  diffusion:
+    name: diffusion
+    ddim_steps: 4

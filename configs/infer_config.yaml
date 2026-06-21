@@ -1,0 +1,43 @@
+# CloudForge inference configuration (Tier B defaults)
+
+model:
+  checkpoint: models/checkpoints/best.pt
+  tier: B
+  architecture: cloudforge_net
+
+inference:
+  quick_mode: false  # true = U-Net only (~50ms); false = full pipeline
+  ddim_steps: 4
+  batch_size: 1
+  device: cuda
+  amp: true
+
+uncertainty:
+  method: mc_dropout
+  num_samples: 10
+  fallback_head_blend: 0.4  # blend with uncertainty head if latency exceeded
+
+reliability:
+  generate_confidence_map: true
+  generate_risk_map: true
+  generate_report: true
+  report_format: html  # html | pdf | json
+  risk_thresholds:
+    low: 0.05
+    high: 0.15
+
+output:
+  write_geotiff: true
+  preserve_crs: true
+  output_dir: reports/inference
+  clip_reflectance: [0.0, 1.0]
+
+api:
+  host: 0.0.0.0
+  port: 8000
+  max_upload_mb: 256
+  async_batch_enabled: true
+
+demo:
+  preloaded_tiles: data/processed/demo
+  target_latency_seconds: 120

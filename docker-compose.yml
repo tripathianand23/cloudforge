@@ -1,0 +1,37 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models/checkpoints:/app/models/checkpoints:ro
+      - ./data/processed/demo:/app/data/processed/demo:ro
+    environment:
+      - CLOUDFORGE_MODEL_TIER=B
+      - CLOUDFORGE_MLFLOW_URI=http://mlflow:5000
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  dashboard:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      - CLOUDFORGE_API_URL=http://api:8000
+    command: streamlit run dashboard/app.py --server.port 8501 --server.address 0.0.0.0
+    depends_on:
+      - api
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.10.0
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlflow/mlruns
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri /mlflow/mlruns

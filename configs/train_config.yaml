@@ -1,0 +1,75 @@
+# CloudForge training configuration (Tier B defaults)
+
+experiment:
+  name: cloudforge_tier_b
+  seed: 42
+  baseline: cloudforge_net
+  mlflow_tracking_uri: ${CLOUDFORGE_MLFLOW_URI:-http://localhost:5000}
+  mlflow_experiment: cloudforge
+
+hardware:
+  device: cuda
+  amp: true
+  num_workers: 4
+  pin_memory: true
+
+optimization:
+  batch_size: 8
+  gradient_accumulation_steps: 2
+  max_epochs: 100
+  learning_rate: 1.0e-4
+  weight_decay: 1.0e-5
+  scheduler: cosine
+  warmup_epochs: 3
+  early_stopping_patience: 15
+  early_stopping_metric: val_sam  # primary metric — NOT PSNR
+
+progressive_stages:
+  s1_pretrain_unet:
+    enabled: true
+    epochs: 40
+    freeze: [cross_attention, diffusion_refiner]
+  s2_cross_attention:
+    enabled: true
+    epochs: 20
+    freeze: [diffusion_refiner]
+  s3_diffusion_refiner:
+    enabled: true
+    epochs: 15
+    freeze: [encoder, decoder]
+  s4_joint_finetune:
+    enabled: true
+    epochs: 15
+    learning_rate: 1.0e-5
+  s5_liss4_domain:
+    enabled: true
+    epochs: 20
+    dataset: liss4
+  s6_adversarial:
+    enabled: false
+    epochs: 5
+    adversarial_weight: 0.05
+
+loss_weights:
+  l1: 1.0
+  l2: 0.1
+  ssim: 0.5
+  sam: 0.8
+  perceptual: 0.1
+  temporal: 0.3
+  adversarial: 0.05
+  uncertainty: 0.2
+
+masking:
+  cloud_weight: 1.0
+  clear_weight: 0.1
+
+checkpoint:
+  dir: models/checkpoints
+  save_top_k: 3
+  monitor: val_sam
+  mode: min
+
+logging:
+  log_every_n_steps: 50
+  val_check_interval: 1.0
